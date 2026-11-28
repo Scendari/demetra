@@ -16,7 +16,7 @@ from ninja.errors import AuthenticationError, ValidationError
 from ninja.security import HttpBearer
 from pydantic import Field
 
-from . import bricks, casemodel, connect, guide, parametric
+from . import bricks, casemodel, connect, guide, parametric, securite
 from . import preview as pv
 from . import services as svc
 from .models import (
@@ -41,6 +41,8 @@ class TokenAuth(HttpBearer):
             request.actor = actor
         return actor
 
+
+CONNECT_PER_HOUR = 30  # demandes de lien d'autorisation par heure et par adresse
 
 api = NinjaAPI(
     title="Demetra — API pour IA externes",
@@ -445,6 +447,12 @@ def connect_start(request, payload: ConnectIn):
     """Rend un lien à donner à la personne et un code secret (`device_code`) à garder pour soi. Voir le
     chapitre
     « Brancher une IA en sécurité »."""
+    if securite.too_many(request, "connect", CONNECT_PER_HOUR):
+        raise svc.ServiceError(
+            429,
+            "too_many_requests",
+            "Trop de demandes de connexion depuis cette adresse : réessayez plus tard.",
+        )
     return Status(201, connect.start(payload.client_name, payload.scopes, _origin(request)))
 
 

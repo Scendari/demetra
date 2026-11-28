@@ -528,7 +528,7 @@ Le client OpenID Connect est écrit avec la bibliothèque standard.
 | Python | 3.14 | PSF-2.0 | langage |
 | Django | 6.1.3 | BSD-3-Clause | socle web, ORM, comptes |
 | django-allauth | 65.22.1 | MIT | inscription et connexion |
-| django-ninja | 1.8.0 | MIT | API REST et OpenAPI |
+| django-ninja | 1.8.0 | MIT | API REST et OpenAPI ; sert aussi, depuis le site et sans CDN, Swagger UI (Apache-2.0) pour la référence interactive `/api/v1/docs` |
 | pydantic, pydantic-core | 2.14.4, 2.50.5 | MIT | schémas de l'API |
 | annotated-types, typing-inspection | 0.8.0, 0.4.5 | MIT | dépendances de pydantic |
 | typing-extensions | 4.16.0 | PSF-2.0 | dépendance de pydantic |

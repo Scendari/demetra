@@ -59,6 +59,7 @@ Tout le code applicatif est dans `core/`. Les couches, de bas en haut :
 | `views/` | Pages de l'interface, un module par domaine : `pages` (accueil, guide, briques), `etudes` (liste, définitions), `revue` (espace de travail, panneau d'un cas, avis, événements), `couverture`, `atelier` (onglet « Atelier »), `representations`, `partage`, `historique`, `jetons` ; `commun` porte les briques partagées (`web`, `actor`, `study_nav`) | Mince : délègue à `services`. `__init__.py` réexporte les vues pour `urls.py`, l'admin et les tests |
 | `connect.py` | Connexion d'une IA par lien d'autorisation (`POST /api/v1/connect`, page `/connecter/`) | Aucun jeton n'est stocké en clair |
 | `sso.py`, `accounts.py` | SSO OpenID Connect (bibliothèque standard + PyJWT) et règles de connexion allauth | Voir `demetra/entreprise.py` pour LDAP, HTTPS, SMTP |
+| `securite.py` | En-têtes de sécurité (CSP, Permissions-Policy), journal des connexions ratées, frein des demandes anonymes (`too_many`), adresse du client derrière le frontal (`client_ip`) | Le seul script écrit dans une page (`templates/base.html`) est autorisé par son empreinte, recalculée au démarrage : n'en ajoutez pas d'autre |
 | `sante.py` | Sonde `/sante/`, traitée avant la vérification d'hôte | |
 | `storage.py` | Fichiers statiques sans manifeste (développement, tests) : l'adresse porte la date du fichier (`?v=…`) | En production, le manifeste de WhiteNoise met l'empreinte dans le nom |
 | `admin.py` | Administration Django : comptes, accès, jetons, journal en lecture seule, message de l'organisation (`SiteNotice`, une seule ligne) | Le contenu des études n'y est pas modifiable |
@@ -155,6 +156,8 @@ URLs. `deploiement/` : modèle d'installation sur un serveur (compose, Caddyfile
   `test_bareme.py` : barème par tranches (`scale` : à taux, à montant), détail sous la ligne.
   `test_cumuls.py` : plusieurs cumuls dans un calcul (`accumulators`, `into`, `result.of`).
   `test_axe_dates.py` : axe en dates (jours, mois), bornes ISO, historique, frise datée, `time_axis` d'un cas.
+  `test_securite.py` : en-têtes, administration freinée, journal des connexions ratées, frein du lien
+  d'autorisation, adresse du client derrière le frontal, documentation de l'API sans CDN.
   `test_statiques.py` : adresse des fichiers statiques versionnée en développement.
 - `tests/e2e/test_parcours.py` : parcours complet dans Chromium (sauté si Chromium manque). Les tests de l'atelier
   passent aussi dans WebKit (fixture `engine`), parce que Safari ne donne pas le focus à une case cliquée ; ils

@@ -32,5 +32,6 @@ Un jeton ne donne **jamais plus** que le rôle de son propriétaire sur l'étude
 - **401** `unauthenticated` : jeton absent, inconnu, expiré ou révoqué.
 - **403** `missing_scope` : la portée manque ; `forbidden` : le rôle est insuffisant ; `human_only` : l'action est réservée à un humain dans l'interface.
 - **404** `not_found` : l'étude n'existe pas **ou** vous n'y avez pas accès (le site ne distingue pas les deux).
+- **429** `too_many_requests` : trop de demandes de lien d'autorisation (`POST /api/v1/connect`, 30 par heure et par adresse). Attendez au lieu d'insister : une demande déjà faite reste valable tant que la personne n'a pas répondu.
 
 Chaque action faite avec un jeton est inscrite au journal d'audit de l'étude avec le nom du jeton.

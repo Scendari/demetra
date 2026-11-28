@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "allauth",
     "allauth.account",
+    "ninja",  # la documentation interactive de l'API sert ses propres fichiers, sans CDN
     "core",
 ]
 
@@ -41,6 +42,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "core.securite.SecurityHeadersMiddleware",
     "allauth.account.middleware.AccountMiddleware",
 ]
 
@@ -108,7 +110,17 @@ ACCOUNT_LOGOUT_ON_GET = False
 LOGIN_URL = "/comptes/login/"
 LOGIN_REDIRECT_URL = "/etudes/"
 ACCOUNT_LOGOUT_REDIRECT_URL = "/"
-ACCOUNT_SIGNUP_OPEN = os.environ.get("DEMETRA_SIGNUP_OPEN", "1") == "1"
+# Inscription libre en développement ; fermée par défaut en production (DEMETRA_SIGNUP_OPEN=1 pour l'ouvrir).
+ACCOUNT_SIGNUP_OPEN = os.environ.get("DEMETRA_SIGNUP_OPEN", "1" if DEBUG else "0") == "1"
+# Derrière le frontal HTTPS, l'adresse du client est la dernière de X-Forwarded-For : sans cela, toutes les
+# connexions semblent venir du frontal et le freinage par adresse bloquerait tout le monde à la fois. Le
+# service ne doit alors être joignable que par le frontal (port 8000 non publié).
+ALLAUTH_TRUSTED_PROXY_COUNT = int(
+    os.environ.get(
+        "DEMETRA_TRUSTED_PROXY_COUNT", "1" if os.environ.get("DEMETRA_BEHIND_PROXY") == "1" else "0"
+    )
+)
+# Connexions ratées : allauth freine à 10 par minute et par adresse, et 5 en 5 minutes par compte.
 ACCOUNT_ADAPTER = "core.accounts.AccountAdapter"
 globals().update(mail_settings(os.environ))
 
@@ -140,8 +152,25 @@ else:
     }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# Cache partagé par les processus du serveur (les compteurs de freinage) : un dossier en mémoire du conteneur
+# en production ; en développement et en test, la mémoire de chaque processus.
+if DEMETRA_PRODUCTION:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
+            "LOCATION": os.environ.get("DEMETRA_CACHE_DIR", "/dev/shm/demetra-cache"),
+        }
+    }
+# Journal du serveur : les connexions refusées et les freins vont sur la sortie d'erreur (docker logs).
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "loggers": {"demetra.securite": {"handlers": ["console"], "level": "WARNING", "propagate": False}},
+}
+
 # Demetra
-DEMETRA_GUIDE_VERSION = "2026-11-27.19"
+DEMETRA_GUIDE_VERSION = "2026-11-28.1"
 DEMETRA_TOKEN_PREFIX = "dmt"
 DEMETRA_SSE_MAX_SECONDS = int(os.environ.get("DEMETRA_SSE_MAX_SECONDS", "55"))
 # Une étude mise à la corbeille est effacée pour de bon après ce délai (jours), sauf restauration.

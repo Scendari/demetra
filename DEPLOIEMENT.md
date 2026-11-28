@@ -113,7 +113,7 @@ docker build -t demetra:<commit court> .
 | Point | Valeur |
 |---|---|
 | Base | `python:3.14-slim`, dépendances par `uv sync --frozen --no-dev` |
-| Processus | `manage.py migrate`, puis gunicorn (gthread, 2 workers × 8 threads) |
+| Processus | `manage.py migrate`, puis gunicorn (gthread, 2 workers × 16 threads : chaque page ouverte garde un fil pour le flux d'événements) |
 | Port | 8000 (`EXPOSE 8000`, aucun port publié sur l'hôte) |
 | Utilisateur | 1000:1000, sans shell |
 | Écriture | `/data` seulement : base SQLite et ses fichiers `-wal` et `-shm`. Le reste peut être en lecture seule. gunicorn utilise `/dev/shm` pour ses fichiers de battement. Un tmpfs `/tmp` n'est pas nécessaire, mais il ne gêne pas |
@@ -134,10 +134,12 @@ Il n'y a jamais de valeur dans le dépôt. Le fichier d'environnement reste sur 
 | `DEMETRA_DEBUG` | — | `0`, déjà dans l'image |
 | `DEMETRA_ALLOWED_HOSTS` | oui | `demetra.plongee.bio` |
 | `DEMETRA_CSRF_TRUSTED_ORIGINS` | oui | `https://demetra.plongee.bio` |
-| `DEMETRA_BEHIND_PROXY` | oui | `1` : fait confiance à `X-Forwarded-Proto` envoyé par Caddy (sinon la redirection HTTPS boucle) |
+| `DEMETRA_BEHIND_PROXY` | oui | `1` : fait confiance à `X-Forwarded-Proto` envoyé par Caddy (sinon la redirection HTTPS boucle), et lit l'adresse du client dans `X-Forwarded-For` pour freiner les connexions ratées par adresse. Le port 8000 ne doit être joignable que par Caddy |
+| `DEMETRA_TRUSTED_PROXY_COUNT` | — | nombre de frontaux devant Demetra ; `1` dès que `DEMETRA_BEHIND_PROXY=1` (Caddy seul), sinon `0` |
+| `DEMETRA_CACHE_DIR` | — | `/dev/shm/demetra-cache` : compteurs de freinage partagés par les processus |
 | `DEMETRA_DB` | — | `/data/demetra.sqlite3`, déjà dans l'image |
 | `DEMETRA_HSTS_SECONDS` | — | `0` si Caddy pose déjà HSTS (sinon Django le pose, un an) |
-| `DEMETRA_SIGNUP_OPEN` | — | `0` : inscription fermée, comptes créés dans `/admin/` |
+| `DEMETRA_SIGNUP_OPEN` | — | fermée par défaut en production (`0`) : comptes créés dans `/admin/` ; `1` pour ouvrir l'inscription |
 | `DEMETRA_SSE_MAX_SECONDS` | — | 55 par défaut : durée d'une connexion du flux d'événements en direct |
 | `DEMETRA_TRASH_DAYS` | — | 30 par défaut : jours pendant lesquels une étude supprimée reste restaurable dans la corbeille |
 

@@ -2,6 +2,18 @@
 # Caddy obtient et renouvelle seul le certificat : les ports 80 et 443 doivent être joignables depuis Internet
 # et le nom DNS doit déjà pointer sur ce serveur.
 
+{
+	# Délais côté Internet : une connexion lente (en-têtes ou corps envoyés au compte-gouttes) est coupée
+	# avant d'immobiliser un fil du service. Pas de délai d'écriture : le flux d'événements (SSE) dure.
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 30s
+			idle 2m
+		}
+	}
+}
+
 {$DEMETRA_DOMAIN} {
 	# Le site ne reçoit que du JSON ; Django plafonne déjà à 2,5 Mo.
 	request_body {
