@@ -89,6 +89,16 @@
     <details class="json"><summary>Exemple de cas</summary><pre><code>{{ example_case }}</code></pre></details>
   </section>
 
+  <section class="form-section" id="cadrage">
+    <h2>Cadrage et arbre de décision</h2>
+    <p class="hint">Les deux documents de l'analyse, écrits par l'IA avec vous avant les cas. Vous pouvez les corriger ici ; ils se lisent sur la page Couverture.</p>
+    <form method="post" class="form">{% csrf_token %}<input type="hidden" name="action" value="framing">
+      <div class="field"><label for="st-brief">Cadrage <span class="hint">attendu, périmètre, sources, vocabulaire</span></label><textarea id="st-brief" name="brief" rows="8" maxlength="20000">{{ study.brief }}</textarea></div>
+      <div class="field"><label for="st-tree">Arbre de décision <span class="hint">texte indenté, deux espaces par niveau</span></label><textarea id="st-tree" class="code" name="decision_tree" rows="12" maxlength="60000" spellcheck="false">{{ study.decision_tree }}</textarea></div>
+      <p class="form-actions"><button class="btn btn-primary" type="submit">Enregistrer</button></p>
+    </form>
+  </section>
+
   <section class="form-section">
     <h2>Titre et description</h2>
     <form method="post" class="form">{% csrf_token %}<input type="hidden" name="action" value="identity">

@@ -1,5 +1,5 @@
-"""Document d'arbre de décision : gardé dans l'étude pour ne pas dépendre d'une conversation, montré au
-relecteur, et tenu en accord avec les chemins déclarés dans l'inventaire."""
+"""Cadrage et arbre de décision : deux documents gardés dans l'étude pour ne pas dépendre d'une
+conversation, montrés au relecteur ; l'arbre est tenu en accord avec les chemins de l'inventaire."""
 
 from __future__ import annotations
 
@@ -77,3 +77,35 @@ def test_le_relecteur_voit_l_arbre_sur_la_page_de_couverture(api, web, study):
     page = web("ana").get(f"/etudes/{study}/couverture/").content.decode()
     assert 'id="tree-title"' in page and "    oui → F1 : expédiée" in page
     assert "&lt;b&gt;" in page and "<b>\n" not in page, "le texte est échappé"
+
+
+BRIEF = "Attendu : savoir quand une commande part.\nPérimètre : dedans, la France <i>.\nSources : commande.py"
+
+
+def test_le_cadrage_est_garde_dans_l_etude(api, study):
+    assert api.get(f"/studies/{study}")[1]["brief"] == ""
+    assert api.patch(f"/studies/{study}", {"brief": BRIEF.replace("\n", "\r\n")})[0] == 200
+    assert api.get(f"/studies/{study}")[1]["brief"] == BRIEF
+    status, error = api.patch(f"/studies/{study}", {"brief": "x" * (casemodel.MAX_BRIEF_CHARS + 1)})
+    detail = error["error"]["details"][0]
+    assert status == 422 and (detail["path"], detail["code"]) == ("brief", "type")
+    assert api.get(f"/studies/{study}")[1]["brief"] == BRIEF, "le cadrage précédent reste"
+    created = api.post("/studies", {"title": "Commandes", "brief": BRIEF})
+    assert created[0] == 201 and api.get(f"/studies/{created[1]['id']}")[1]["brief"] == BRIEF
+
+
+def test_le_relecteur_voit_le_cadrage(api, web, study):
+    assert "Cadrage de l" not in web("ana").get(f"/etudes/{study}/couverture/").content.decode()
+    assert api.patch(f"/studies/{study}", {"brief": BRIEF})[0] == 200
+    page = web("ana").get(f"/etudes/{study}/couverture/").content.decode()
+    assert 'id="brief-title"' in page and "Périmètre : dedans, la France &lt;i&gt;." in page
+
+
+def test_la_personne_corrige_cadrage_et_arbre_a_la_main(api, web, study):
+    client = web("ana")
+    page = client.get(f"/etudes/{study}/definitions/").content.decode()
+    assert 'name="brief"' in page and 'name="decision_tree"' in page
+    sent = {"action": "framing", "brief": BRIEF, "decision_tree": TREE.replace("\n", "\r\n")}
+    assert client.post(f"/etudes/{study}/definitions/", sent).status_code in (200, 302)
+    data = api.get(f"/studies/{study}")[1]
+    assert data["brief"] == BRIEF and data["decision_tree"] == TREE

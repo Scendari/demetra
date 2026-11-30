@@ -153,6 +153,11 @@ def study_setup(request, sid: str):
                 me, study, {"title": data.get("title", ""), "description": data.get("description", "")}
             )
             messages.success(request, "Titre et description enregistrés.")
+        elif action == "framing":
+            svc.update_study(
+                me, study, {"brief": data.get("brief", ""), "decision_tree": data.get("decision_tree", "")}
+            )
+            messages.success(request, "Cadrage et arbre de décision enregistrés.")
         elif action == "add_rule":
             key = (data.get("key") or "").strip() or f"R{len(study.rules) + 1}"
             svc.update_study(

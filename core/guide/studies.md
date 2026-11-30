@@ -37,12 +37,29 @@ Une étude porte les définitions que tous ses cas partagent. Déclarez-les **av
 - `rules` : les règles de gestion en langage clair. Un cas cite les règles qu'il illustre.
 - `exclusions` : combinaisons de valeurs déclarées impossibles, avec leur raison ; elles ne sont pas comptées comme manquantes.
 - `attributes` : les **options portées par les entités** (leurs `attrs`), déclarées une fois pour l'étude. Voir ci-dessous.
+- `brief` : le **cadrage** de l'étude, convenu avec la personne avant l'analyse. Voir ci-dessous.
 - `inventory` : l'**inventaire des points de décision** relevés dans les sources, avant d'écrire les cas. Voir ci-dessous.
 - `decision_tree` : le **document d'arbre de décision** de l'analyse, en texte indenté, gardé dans l'étude. Voir ci-dessous.
 
+## Garder les noms des sources
+
+Un nom qui existe dans les sources (statut, paramètre, option, fonction, terme du métier) se reprend **tel quel**, dans les clés comme dans les libellés : ne le traduisez pas, ne le reformulez pas. Un statut `RUNNING` s'appelle `RUNNING` (son `label` vaut sa clé par défaut : ne le remplacez pas par « En exécution »), une option `always_run` reste `always_run`. Le relecteur doit retrouver ce qu'il lit dans le code ou dans le document. L'explication va dans la définition (`text` d'une option, `text` d'une règle, note d'une étape), jamais à la place du nom. Seule exception : ce que le cadrage de l'étude prévoit (champ `brief`).
+
+## Cadrage de l'étude (`brief`)
+
+Avant toute analyse, convenez avec la personne de ce que l'étude doit faire, en la questionnant, puis enregistrez le résultat dans l'étude : toutes les sessions suivantes le relisent, et le relecteur le voit sur la page de couverture.
+
+```json
+"brief": "Attendu : savoir dans quels cas une commande est remboursée, pour le service client.\nPérimètre : dedans, les commandes livrées en France ; dehors, les commandes passées par téléphone.\nSources : remboursement.py (version du 12/03), Conditions générales §7 ; le code fait foi.\nVocabulaire : les noms du code sont repris tels quels (REFUNDED, partial_refund)."
+```
+
+- Un texte simple de 20 000 caractères au plus, gardé tel quel (au-delà : refus `type`, rien n'est tronqué). Titres conseillés : Attendu, Objet, Périmètre (dedans, dehors), Sources, Vocabulaire, Niveau de détail, Preuves, Relecteurs, Questions ouvertes.
+- `PATCH /api/v1/studies/{id}` avec `brief` remplace le texte ; une chaîne vide l'efface. `GET /api/v1/studies/{id}` le rend. La personne peut le corriger dans l'onglet **Règles et définitions**.
+- Le site ne juge pas le cadrage. N'y écrivez aucun secret ni donnée personnelle : tous les membres de l'étude le lisent.
+
 ## Nommer et définir les options des entités (`attributes`)
 
-Les entités portent souvent des options techniques (`always_run`, `ignore_on_error`, `active`…) dont dépend le déroulé. Le relecteur ne connaît pas forcément ces noms : déclarez-les avec un libellé lisible et une définition.
+Les entités portent souvent des options techniques (`always_run`, `ignore_on_error`, `active`…) dont dépend le déroulé. Le relecteur ne connaît pas forcément leur effet : déclarez-les avec une définition, sans changer leur nom.
 
 ```json
 "attributes": [
@@ -90,7 +107,7 @@ Avant d'écrire les cas, rangez en arbre tout ce qui décide du comportement dan
 
 - Un texte de 60 000 caractères au plus, gardé tel quel (au-delà : refus `type`, rien n'est tronqué). Une ligne par nœud, indentée de deux espaces par niveau, avec sa source ; les feuilles numérotées dans l'ordre du parcours (`F1`, `F2`…) avec leur issue.
 - Déclarez ensuite chaque feuille dans `inventory`, dans le même ordre : clé `F1`, `F2`…, `kind` « chemin », libellé = le chemin (« Commande payée › stock suffisant »). Chaque chemin attend alors son cas, et l'ordre des feuilles donne celui des cas (`number`, chapitre `cases`).
-- `PATCH /api/v1/studies/{id}` avec `decision_tree` remplace le document ; une chaîne vide l'efface. `GET /api/v1/studies/{id}` le rend.
+- `PATCH /api/v1/studies/{id}` avec `decision_tree` remplace le document ; une chaîne vide l'efface. `GET /api/v1/studies/{id}` le rend. La personne peut le corriger dans l'onglet **Règles et définitions**.
 - Le site ne vérifie pas la structure de l'arbre. Il signale seulement (`GET …/checks`, chapitre `coverage`) des chemins déclarés sans document (`decision_tree_missing`) et un chemin que le document ne nomme pas (`tree_leaf_unplaced`) : quand vous ajoutez une feuille, mettez le document à jour.
 
 ## Pour les règles chiffrées, les jeux de règles et les cycles de vie

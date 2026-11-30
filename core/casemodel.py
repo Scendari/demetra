@@ -443,6 +443,13 @@ def normalize_rules(raw, report: Report, path="rules") -> list[dict]:
 
 MAX_INVENTORY = 500
 MAX_TREE_CHARS = 60000
+MAX_BRIEF_CHARS = 20000
+EXAMPLE_BRIEF = (
+    "Attendu : savoir dans quels cas une commande est remboursée, pour le service client.\n"
+    "Périmètre : dedans, les commandes livrées en France ; dehors, les commandes passées par téléphone.\n"
+    "Sources : remboursement.py (version du 12/03), Conditions générales §7 ; le code fait foi.\n"
+    "Vocabulaire : les noms du code sont repris tels quels (REFUNDED, partial_refund)."
+)
 EXAMPLE_TREE = (
     "La commande est-elle payée ? (commande.py:40)\n"
     "  oui → Le stock suffit-il ? (stock.py:12)\n"
@@ -519,20 +526,31 @@ def normalize_inventory(raw, report: Report, path="inventory") -> list[dict]:
     return [point for point in points if point]
 
 
-def normalize_decision_tree(raw, report: Report, path="decision_tree") -> str:
-    """Le document d'arbre de décision : un texte indenté, gardé tel quel (fins de ligne unifiées)."""
+def _document(raw, limit: int, what: str, example: str, report: Report, path: str) -> str:
+    """Un document en texte libre gardé tel quel : fins de ligne unifiées, refusé (jamais tronqué) s'il est
+    trop long."""
     if raw is None:
         return ""
-    if not isinstance(raw, str) or len(raw) > MAX_TREE_CHARS:
+    if not isinstance(raw, str) or len(raw) > limit:
         report.error(
             path,
             "type",
-            f"L'arbre de décision est un texte de {MAX_TREE_CHARS} caractères au plus ; rien n'est tronqué.",
-            example=EXAMPLE_TREE,
+            f"{what} est un texte de {limit} caractères au plus ; rien n'est tronqué.",
+            example=example,
         )
         return ""
     lines = [line.rstrip() for line in raw.replace("\r\n", "\n").replace("\r", "\n").split("\n")]
     return "\n".join(lines).strip("\n")
+
+
+def normalize_decision_tree(raw, report: Report, path="decision_tree") -> str:
+    """Le document d'arbre de décision : un texte indenté."""
+    return _document(raw, MAX_TREE_CHARS, "L'arbre de décision", EXAMPLE_TREE, report, path)
+
+
+def normalize_brief(raw, report: Report, path="brief") -> str:
+    """Le cadrage de l'étude : attendu, périmètre, sources, vocabulaire, convenus avant l'analyse."""
+    return _document(raw, MAX_BRIEF_CHARS, "Le cadrage", EXAMPLE_BRIEF, report, path)
 
 
 def default_status(statuses: list[dict]) -> str | None:

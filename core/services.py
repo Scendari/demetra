@@ -284,6 +284,8 @@ def _study_definitions(data: dict, report: casemodel.Report, current: Study | No
         out["attributes"] = casemodel.normalize_attributes(data["attributes"], report)
     if "inventory" in data:
         out["inventory"] = casemodel.normalize_inventory(data["inventory"], report)
+    if "brief" in data:
+        out["brief"] = casemodel.normalize_brief(data["brief"], report)
     if "decision_tree" in data:
         out["decision_tree"] = casemodel.normalize_decision_tree(data["decision_tree"], report)
     if "workshop" in data:

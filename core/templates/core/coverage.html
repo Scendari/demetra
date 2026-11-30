@@ -3,6 +3,13 @@
 {% block content %}
 {% include "core/_study_head.html" %}
 <div class="page">
+  {% if study.brief %}
+  <section class="cov-brief" aria-labelledby="brief-title">
+    <h2 id="brief-title">Cadrage de l'étude</h2>
+    <p class="hint">Ce qui a été convenu avant l'analyse : l'attendu, le périmètre, les sources, le vocabulaire. Demetra le garde tel quel.</p>
+    <p class="brief-text">{{ study.brief }}</p>
+  </section>
+  {% endif %}
   {% with inv=report.inventory %}{% if inv %}
   <section class="cov-inventory" aria-labelledby="inv-title">
     <h2 id="inv-title">Inventaire des points de décision <span class="count">{{ inv.total }}</span></h2>
