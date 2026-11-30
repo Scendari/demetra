@@ -540,6 +540,14 @@ def get_study(request, sid: str):
     return study_out(svc.get_study(actor_of(request), sid))
 
 
+@api.get("/studies/{sid}/brief", tags=["Études"], summary="Lire le cadrage seul, sans l'arbre ni les cas")
+def get_brief(request, sid: str):
+    """Pour une vérification indépendante : le cadrage donne le périmètre et les sources, sans montrer ce
+    que l'étude en a tiré."""
+    study = svc.get_study(actor_of(request), sid)
+    return {"id": study.public_id, "title": study.title, "brief": study.brief}
+
+
 @api.patch("/studies/{sid}", tags=["Études"], summary="Modifier une étude (statuts, dimensions, règles…)")
 def patch_study(request, sid: str, payload: StudyPatch):
     actor = actor_of(request)

@@ -116,7 +116,7 @@ e-mail ou par message.
 
 Pour qu'elle relève **tous** les cas d'un code ou d'un processus existant, et pas une sélection, donnez-lui
 les prompts du chapitre « Étude complète » ({{origin}}/guide/complete/) : cadrage, arbre de décision,
-construction, contre-vérification.
+vérification de l'arbre, construction, contre-vérification des cas.
 
 ## Selon l'outil
 

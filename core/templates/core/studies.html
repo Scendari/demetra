@@ -40,7 +40,7 @@
     <h2>Aucune étude pour l'instant</h2>
     <p>Une étude rassemble des règles de gestion et les cas qui en découlent. Le plus simple : confiez-la à votre IA (mode Agent de Copilot, Claude Code, Codex, Cursor…). Dites-lui d'abord :</p>
     <div class="copy-row copy-block"><pre id="start-brief">Connecte-toi à mes études Demetra en suivant {{ request.scheme }}://{{ request.get_host }}/llms.txt</pre><button type="button" class="btn" data-copy="#start-brief"><svg class="ic" aria-hidden="true"><use href="#ui-copy"/></svg><span data-copy-label>Copier</span></button></div>
-    <p>Elle vous donnera un lien : ouvrez-le et cliquez « Autoriser ». Pour qu'elle relève <strong>tous</strong> les cas d'un code ou d'un processus existant, et pas une sélection, donnez-lui ensuite les <a class="link" href="{% url 'guide_topic' 'complete' %}">prompts d'analyse</a>, à copier dans l'ordre : cadrage, arbre de décision, construction, puis contre-vérification. Vous pouvez aussi créer une étude vous-même ci-dessous.</p>
+    <p>Elle vous donnera un lien : ouvrez-le et cliquez « Autoriser ». Pour qu'elle relève <strong>tous</strong> les cas d'un code ou d'un processus existant, et pas une sélection, donnez-lui ensuite les <a class="link" href="{% url 'guide_topic' 'complete' %}">prompts d'analyse</a>, à copier dans l'ordre : cadrage, arbre de décision, vérification de l'arbre, construction, puis contre-vérification des cas. Vous pouvez aussi créer une étude vous-même ci-dessous.</p>
   </section>
   {% endif %}
 

@@ -55,6 +55,7 @@ Avant toute analyse, convenez avec la personne de ce que l'étude doit faire, en
 
 - Un texte simple de 20 000 caractères au plus, gardé tel quel (au-delà : refus `type`, rien n'est tronqué). Titres conseillés : Attendu, Objet, Périmètre (dedans, dehors), Sources, Vocabulaire, Niveau de détail, Preuves, Relecteurs, Questions ouvertes.
 - `PATCH /api/v1/studies/{id}` avec `brief` remplace le texte ; une chaîne vide l'efface. `GET /api/v1/studies/{id}` le rend. La personne peut le corriger dans l'onglet **Règles et définitions**.
+- `GET /api/v1/studies/{id}/brief` rend le cadrage **seul** (`id`, `title`, `brief`), sans l'arbre, l'inventaire ni les cas : c'est ce que lit d'abord une session qui vérifie l'étude sans l'avoir construite, pour ne pas être influencée (chapitre `complete`).
 - Le site ne juge pas le cadrage. N'y écrivez aucun secret ni donnée personnelle : tous les membres de l'étude le lisent.
 
 ## Nommer et définir les options des entités (`attributes`)
@@ -181,6 +182,7 @@ Ce que le site **exécute** quand un humain construit une situation dans l'ongle
 
 - `GET /api/v1/studies` — mes études (vue sommaire).
 - `GET /api/v1/studies/{id}` — définitions complètes et état de la revue.
+- `GET /api/v1/studies/{id}/brief` — le cadrage seul.
 - `PATCH /api/v1/studies/{id}` — envoyer seulement les champs à changer. Chaque liste envoyée **remplace** la liste existante : pour ajouter un statut, renvoyez la liste complète avec le nouveau. Retirer un statut, une valeur de dimension ou une règle encore utilisés par des cas est refusé (`in_use`).
 
 ## Supprimer et restaurer

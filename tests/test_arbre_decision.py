@@ -109,3 +109,14 @@ def test_la_personne_corrige_cadrage_et_arbre_a_la_main(api, web, study):
     assert client.post(f"/etudes/{study}/definitions/", sent).status_code in (200, 302)
     data = api.get(f"/studies/{study}")[1]
     assert data["brief"] == BRIEF and data["decision_tree"] == TREE
+
+
+def test_le_cadrage_se_lit_seul_sans_l_arbre_ni_l_inventaire(api, study):
+    assert (
+        api.patch(f"/studies/{study}", {"brief": BRIEF, "decision_tree": TREE, "inventory": [_leaf("F1")]})[0]
+        == 200
+    )
+    status, data = api.get(f"/studies/{study}/brief")
+    assert status == 200 and set(data) == {"id", "title", "brief"} and data["brief"] == BRIEF
+    assert "F1" not in str(data), "rien de ce que l'étude a tiré des sources"
+    assert api.get("/studies/inconnue/brief")[0] == 404

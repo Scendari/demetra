@@ -6,12 +6,13 @@ Version {{version}}.
 
 Une IA qui analyse un code ou un processus existant a tendance à déposer quelques cas représentatifs, à tirer les dimensions de ces mêmes cas, puis à conclure. La couverture affiche alors 100 % sans rien mesurer : rien ne lui disait où était la fin.
 
-Demetra donne cette fin, en quatre phases :
+Demetra donne cette fin, en cinq phases :
 
 1. **Cadrage** : l'IA questionne la personne jusqu'à avoir compris l'attendu, le périmètre, les sources et le vocabulaire, puis enregistre ce cadrage dans l'étude (champ `brief`, chapitre `studies`). Aucune analyse avant.
 2. **Arbre de décision** : relever dans les sources tout ce qui décide du comportement et le ranger en un arbre (chaque nœud une question que posent les sources, avec sa source ; chaque branche une réponse ; chaque feuille un chemin complet et son issue). Ce document est enregistré dans l'étude (champ `decision_tree`), relu par la personne, puis ses feuilles forment l'inventaire (champ `inventory`). Tout cela **avant** d'écrire un cas.
-3. **Construction** : un cas au moins par feuille, déposé dans l'ordre de l'arbre ; chaque feuille est couverte (`covers`), exclue avec sa raison, ou marquée à confirmer. Le même prompt reprend un travail interrompu : tout ce qu'il lui faut est dans l'étude.
-4. **Contre-vérification** : une autre session relit les sources sans regarder d'abord l'étude, dresse son propre arbre, et cherche les trous.
+3. **Vérification de l'arbre** : une autre session lit le cadrage seul, dresse son propre arbre à partir des sources, puis le compare à celui de l'étude. Une branche oubliée se corrige ici, avant qu'un seul cas soit écrit.
+4. **Construction** : un cas au moins par feuille, déposé dans l'ordre de l'arbre ; chaque feuille est couverte (`covers`), exclue avec sa raison, ou marquée à confirmer. Le même prompt reprend un travail interrompu : tout ce qu'il lui faut est dans l'étude.
+5. **Contre-vérification des cas** : une autre session vérifie que chaque cas illustre vraiment son chemin, que les frontières et les erreurs y sont, et que les noms sont ceux des sources.
 
 Le site rend le travail inachevé visible : `GET …/coverage` compte les points ouverts (`inventory.open`), `GET …/checks` signale `inventory_open` et une dimension qui recopie les cas (`dimension_echoes_cases`). Le travail est fini quand `inventory.open` vaut 0. Même alors, « couvert » veut dire « un cas le cite », pas « vérifié », et 100 % de couverture ne prouve pas que les sources ont toutes été relevées : seule la relecture humaine juge.
 
@@ -25,9 +26,11 @@ Une liste à plat de conditions dit lesquelles existent, pas comment elles s'enc
 
 L'arbre règle les deux. Le nombre de feuilles est connu avant le premier cas : déclarées dans l'inventaire, elles sont comptées par le site, et une feuille sans cas reste ouverte. Le parcours de l'arbre donne l'ordre des cas (`number`) et leur regroupement (`family`, la branche de premier niveau). Et une personne relit un arbre d'une page bien plus vite que cinquante cas : une branche oubliée se voit à ce moment-là, quand la corriger ne coûte rien.
 
-L'arbre est un document gardé dans l'étude, pas un message de la conversation : la session qui construit les cas et celle qui contre-vérifie le relisent, et le relecteur le voit sur la page de couverture. Le site le garde tel quel ; il signale seulement un chemin de l'inventaire que le document ne nomme pas.
+L'arbre est un document gardé dans l'étude, pas un message de la conversation : les sessions qui vérifient et celle qui construit les cas le relisent, et le relecteur le voit sur la page de couverture. Le site le garde tel quel ; il signale seulement un chemin de l'inventaire que le document ne nomme pas.
 
-Ce que l'arbre ne règle pas : une branche que ni l'IA ni la personne n'ont vue manque aussi dans les cas. La contre-vérification reste utile.
+Ce que l'arbre ne règle pas : une branche que ni l'IA ni la personne n'ont vue manque aussi dans les cas. D'où la vérification de l'arbre par une autre session, **avant** la construction : corriger une branche coûte alors une ligne, pas des dizaines de cas à refaire.
+
+Cette vérification ne vaut que si elle est indépendante. Une IA qui lit d'abord l'arbre de l'étude le confirme. `GET …/brief` rend donc le cadrage seul (périmètre, sources, vocabulaire), sans l'arbre ni les cas : le vérificateur dresse son arbre à partir de là, et ne lit l'étude qu'ensuite.
 
 ## Garder les noms des sources
 
@@ -35,7 +38,7 @@ Une IA a tendance à traduire ou à reformuler les noms qu'elle trouve : un stat
 
 ## Les prompts à copier
 
-Chaque prompt se donne à l'IA tel quel. Seul le premier a des crochets à remplir ; les suivants ne demandent que l'identifiant de l'étude, que l'IA donne à la fin du cadrage. Aucun ne contient de secret : le jeton reste dans la variable `DEMETRA_TOKEN` (chapitre `agents`).
+Chaque prompt se donne à l'IA tel quel. Seul le premier a des crochets à remplir ; les suivants ne demandent que l'identifiant de l'étude, que l'IA donne à la fin du cadrage. Donnez les prompts 3 et 5 à une **autre** session que celle qui a construit, avec un jeton en lecture seule. Aucun ne contient de secret : le jeton reste dans la variable `DEMETRA_TOKEN` (chapitre `agents`).
 
 Les prompts conviennent à un code comme à un processus décrit dans des documents ; seule la façon d'énumérer change. Adaptez-les : ce sont des aides, pas une garantie.
 
@@ -66,7 +69,19 @@ Construis et documente l'arbre de décision complet de l'étude Demetra <identif
 7. Après mon accord, enregistre l'arbre corrigé (decision_tree) et déclare l'inventaire de l'étude (PATCH avec la liste entière du champ inventory), dans l'ordre du parcours, une entrée par feuille : clé F1, F2…, kind « chemin », libellé = le chemin en 200 caractères au plus (« Commande payée › stock suffisant › livraison express »), source = l'endroit où l'issue se décide. Feuille hors périmètre : state excluded avec la raison. Feuille ambiguë ou contradictoire : state to_confirm avec la question à poser.
 ```
 
-### 3. Construction
+### 3. Vérification de l'arbre
+
+```prompt
+Tu vérifies l'arbre de décision d'une étude Demetra que tu n'as pas construite : <identifiant>, AVANT que ses cas soient écrits. Mode d'emploi : {{origin}}/llms.txt (chapitres « studies » et « complete »). Un jeton en lecture seule (portée studies:read) suffit.
+
+1. Lis seulement le cadrage : GET …/studies/<identifiant>/brief. Il te donne l'attendu, le périmètre, les sources et le vocabulaire. Ne lis pas encore l'étude elle-même : son arbre t'influencerait.
+2. Lis les sources du cadrage, seules, et dresse ton propre arbre de décision : chaque nœud une question que les sources posent, avec sa source exacte ; chaque branche une réponse ; chaque feuille un chemin complet avec son issue. Dis-moi les sources que tu n'as pas pu lire.
+3. Ensuite seulement, lis l'étude (champs decision_tree et inventory) et compare les deux arbres, branche par branche.
+4. Rends-moi la liste des écarts, chacun avec sa source : questions, réponses ou chemins absents de l'arbre de l'étude ; branches de l'étude que tu ne retrouves pas dans les sources ; issues différentes ; nœuds sans source ou à la source inexacte ; feuilles absentes de l'inventaire ; ordre difficile à suivre pour une personne ; noms traduits ou reformulés par rapport aux sources ; écarts avec le cadrage. Si tu n'en trouves aucun, dis-le, avec ce que tu as réellement comparé.
+5. Ne modifie rien dans l'étude. Je décide des écarts à retenir et je les donne à la session qui a construit l'arbre. Tu ne rends aucun avis.
+```
+
+### 4. Construction
 
 ```prompt
 Construis les cas de l'étude Demetra <identifiant> à partir de son cadrage, de son arbre de décision et de son inventaire. Ce prompt sert aussi à reprendre un travail interrompu. Mode d'emploi : {{origin}}/llms.txt (chapitres « cases », « coverage » et « complete »).
@@ -82,14 +97,14 @@ Construis les cas de l'étude Demetra <identifiant> à partir de son cadrage, de
 9. Critère d'arrêt : inventory.open vaut 0, donc chaque feuille a son cas. Rends compte : nombre de feuilles, nombre de cas par famille, ce qui reste et pourquoi. Ne présente jamais une sélection d'exemples comme une étude complète. Tu ne rends aucun avis : la relecture est humaine.
 ```
 
-### 4. Contre-vérification
+### 5. Contre-vérification des cas
 
 ```prompt
-Tu vérifies une étude Demetra que tu n'as pas construite : <identifiant>. Mode d'emploi : {{origin}}/llms.txt (chapitres « coverage » et « complete »). Un jeton en lecture seule (portée studies:read) suffit.
+Tu vérifies les cas d'une étude Demetra que tu n'as pas construite : <identifiant>. Mode d'emploi : {{origin}}/llms.txt (chapitres « cases », « coverage » et « complete »). Un jeton en lecture seule (portée studies:read) suffit.
 
-1. Lis le cadrage de l'étude (champ brief) : il te donne l'attendu, le périmètre et les sources. Ne regarde pas encore son arbre, son inventaire ni ses cas.
-2. Lis les sources, seules, et dresse ton propre arbre de décision, chaque nœud avec sa source.
-3. Ensuite seulement, lis l'arbre de décision (decision_tree), l'inventaire et les cas de l'étude, et compare ton arbre au sien.
-4. Rends la liste de ce qui manque ou cloche : branches et chemins absents de l'arbre ou de l'inventaire, chemins couverts par un cas qui ne les illustre pas vraiment, exclusions mal motivées, frontières et erreurs non testées, cas rangés dans un ordre qui ne suit pas l'arbre, noms traduits ou reformulés par rapport aux sources, écarts avec le cadrage.
+1. Lis l'étude : son cadrage (champ brief), son arbre de décision (decision_tree), son inventaire, puis GET …/coverage et GET …/checks.
+2. Pour chaque feuille de l'arbre, lis les cas qui la citent (covers) et retourne à la source du chemin : le cas suit-il vraiment ce chemin, étape par étape, jusqu'à la même issue ?
+3. Rends-moi la liste de ce qui manque ou cloche : feuilles sans cas ; cas qui citent une feuille sans l'illustrer ; issues qui contredisent les sources ; frontières (juste en dessous, juste au-dessus) et erreurs non testées ; exclusions mal motivées ; proof: observed sans test ni exécution cités ; cas rangés dans un ordre qui ne suit pas l'arbre ; noms traduits ou reformulés par rapport aux sources ; écarts avec le cadrage.
+4. Si tu rencontres en chemin une branche absente de l'arbre, signale-la à part : c'est l'arbre qu'il faut corriger d'abord.
 5. N'écris rien dans l'étude sans mon accord. Tu ne rends aucun avis.
 ```
