@@ -10,6 +10,14 @@ from .. import services as svc
 from .commun import actor, study_nav, web
 
 
+def _tree_summary(study) -> dict:
+    """Ce que la page de couverture dit de l'arbre de décision : ses comptes, et les chemins qu'il place."""
+    if not study.decision_tree:
+        return {"tree": None, "tree_declared": False, "tree_keys": []}
+    tree = svc.decision_tree_report(study)
+    return {"tree": tree["totals"], "tree_declared": tree["declared"], "tree_keys": tree["placed"]}
+
+
 @login_required
 @web
 def study_coverage(request, sid: str):
@@ -74,6 +82,7 @@ def study_coverage(request, sid: str):
         "core/coverage.html",
         {
             **study_nav(study, "coverage"),
+            **_tree_summary(study),
             "report": report,
             "missing": missing,
             "pct": pct,
@@ -87,4 +96,54 @@ def study_coverage(request, sid: str):
             "nav": "studies",
             "strength_labels": [(1, "Chaque valeur"), (2, "Chaque paire"), (3, "Chaque triplet")],
         },
+    )
+
+
+TREE_FILTERS = {"a-traiter": "pending", "a-analyser": "to_analyze"}
+# Le sort d'un chemin, tel qu'il s'affiche : rôle de couleur, icône et libellé vont ensemble.
+LEAF_MARKS = {
+    "open": ("warning", "ui-warning", "Ouvert, aucun cas"),
+    "excluded": ("disabled", "ic-disabled", "Exclu"),
+    "to_confirm": ("info", "ui-info", "À confirmer"),
+    "undeclared": ("neutral", "ui-info", "Hors inventaire"),
+}
+
+
+def _leaf_mark(leaf: dict, declared: bool) -> dict | None:
+    """La marque d'un chemin. Tant que l'inventaire ne déclare aucun chemin, il n'y a rien à en dire."""
+    if leaf["state"] == "covered":
+        return {"role": "success", "icon": "ui-check", "label": f"{len(leaf['cases'])} cas"}
+    if leaf["state"] == "undeclared" and not declared:
+        return None
+    role, icon, label = LEAF_MARKS[leaf["state"]]
+    return {"role": role, "icon": icon, "label": label}
+
+
+@login_required
+@web
+def study_tree(request, sid: str):
+    study = svc.get_study(actor(request), sid)
+    nav = study_nav(study, "tree")
+    choice = request.GET.get("voir", "")
+    only = TREE_FILTERS.get(choice, "")
+    if only == "to_analyze" and not nav["can_review"]:
+        choice, only = "", ""
+    outline = svc.decision_tree_report(study, request.user if nav["can_review"] else None, only)
+    anchored: set[str] = set()
+    for leaf in [leaf for row in outline["rows"] for leaf in row["leaves"]] + outline["unplaced"]:
+        leaf["mark"] = _leaf_mark(leaf, outline["declared"])
+        leaf["anchor"] = bool(leaf["key"]) and leaf["key"] not in anchored  # un seul id par clé dans la page
+        anchored.add(leaf["key"])
+    totals = outline["totals"]
+    filters = [
+        ("", "Tous les chemins", totals["paths"], ""),
+        ("a-traiter", "À traiter", totals["pending"], "Chemins ouverts ou à confirmer : aucun cas"),
+    ]
+    if nav["can_review"] and totals["cases"]:
+        waiting = "Chemins dont un cas attend votre avis"
+        filters.append(("a-analyser", "À analyser", totals["to_analyze"], waiting))
+    return render(
+        request,
+        "core/tree.html",
+        {**nav, "outline": outline, "totals": totals, "choice": choice, "filters": filters, "nav": "studies"},
     )

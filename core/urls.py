@@ -15,6 +15,7 @@ urlpatterns = [
     path("etudes/<str:sid>/events", views.study_events, name="study_events"),
     path("etudes/<str:sid>/cas/<str:key>/panneau/", views.case_panel, name="case_panel"),
     path("etudes/<str:sid>/cas/<str:key>/avis/", views.case_verdict, name="case_verdict"),
+    path("etudes/<str:sid>/arbre/", views.study_tree, name="study_tree"),
     path("etudes/<str:sid>/couverture/", views.study_coverage, name="study_coverage"),
     path("etudes/<str:sid>/atelier/", views.study_workshop, name="study_workshop"),
     path("etudes/<str:sid>/representation/", views.study_representations, name="study_representations"),

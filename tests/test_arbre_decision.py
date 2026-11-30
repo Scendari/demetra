@@ -70,13 +70,13 @@ def test_les_controles_de_l_etude_le_signalent(api, study):
     assert "decision_tree_missing" not in findings and findings["tree_leaf_unplaced"]["points"] == ["F9"]
 
 
-def test_le_relecteur_voit_l_arbre_sur_la_page_de_couverture(api, web, study):
+def test_la_page_de_couverture_resume_l_arbre(api, web, study):
     page = web("ana").get(f"/etudes/{study}/couverture/").content.decode()
     assert "Arbre de décision" not in page, "rien tant qu'aucun arbre n'est enregistré"
     assert api.patch(f"/studies/{study}", {"decision_tree": TREE})[0] == 200
     page = web("ana").get(f"/etudes/{study}/couverture/").content.decode()
-    assert 'id="tree-title"' in page and "    oui → F1 : expédiée" in page
-    assert "&lt;b&gt;" in page and "<b>\n" not in page, "le texte est échappé"
+    assert 'id="tree-title"' in page and f'href="/etudes/{study}/arbre/"' in page
+    assert "<span>total</span> <b>3</b>" in page, "trois chemins dans le document"
 
 
 BRIEF = "Attendu : savoir quand une commande part.\nPérimètre : dedans, la France <i>.\nSources : commande.py"

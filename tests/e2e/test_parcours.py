@@ -1546,3 +1546,59 @@ def test_atelier_etude_de_periodes_semee(site, engine):
     expect(page.locator("[data-result]")).to_have_text(re.compile(r"^Historique publié"))
     assert not problems, problems
     context.close()
+
+
+ARBRE = (
+    "La commande est-elle payée ? (commande.py:40)\n"
+    "  oui → Le stock suffit-il ? (stock.py:12)\n"
+    "    oui → F1 : expédiée\n"
+    "    non → F2 : mise en attente\n"
+    "  non → F3 : refusée"
+)
+
+
+def test_arbre_de_decision_se_replie_et_se_parcourt_au_clavier(site, browser):
+    """L'onglet « Arbre » : un plan fait de <details>, « tout replier / tout déplier », et les flèches."""
+    context = browser.new_context(viewport={"width": 1280, "height": 900}, locale="fr-FR")
+    page = context.new_page()
+    problems = watched(page)
+    login(page, site, "demo")
+    page.fill("#title", "Arbre au clavier")
+    page.get_by_role("button", name="Créer l'étude").click()
+    page.wait_for_url(re.compile(r"/etudes/[a-z0-9]+/"))
+    sid = re.search(r"/etudes/([a-z0-9]+)/", page.url).group(1)
+
+    page.goto(f"{site}/etudes/{sid}/arbre/")
+    expect(page.get_by_role("heading", name="Cette étude n'a pas encore d'arbre de décision")).to_be_visible()
+    page.get_by_role("link", name="Coller un arbre").click()
+    page.fill("textarea[name=decision_tree]", ARBRE)
+    page.locator("#cadrage button[type=submit]").click()
+
+    page.goto(f"{site}/etudes/{sid}/arbre/")
+    branches = page.locator("[data-tree] details")
+    expect(branches).to_have_count(2)
+    expect(page.locator("[data-tree] details[open]")).to_have_count(2)
+    expect(page.locator(".tn-key")).to_have_text(["F1", "F2", "F3"])
+    page.get_by_role("button", name="Tout replier").click()
+    expect(page.locator("[data-tree] details[open]")).to_have_count(0)
+    expect(page.locator(".tn-key").first).to_be_hidden()
+
+    racine = page.locator("[data-tree] summary").first
+    racine.focus()
+    page.keyboard.press("ArrowRight")  # déplie l'embranchement
+    expect(page.locator("[data-tree] details[open]")).to_have_count(1)
+    page.keyboard.press("ArrowRight")  # passe à la ligne suivante : la branche « oui »
+    expect(page.locator("[data-tree] summary").nth(1)).to_be_focused()
+    page.keyboard.press("ArrowRight")
+    expect(page.locator(".tn-key").first).to_be_visible()
+    page.keyboard.press("ArrowLeft")  # replie
+    page.keyboard.press("ArrowLeft")  # déjà repliée : remonte à l'embranchement parent
+    expect(racine).to_be_focused()
+    # Ce qui est replié le reste quand on revient sur la page.
+    page.reload()
+    expect(page.locator("[data-tree] details[open]")).to_have_count(1)
+    page.get_by_role("button", name="Tout déplier").click()
+    expect(page.locator("[data-tree] details[open]")).to_have_count(2)
+    shot(page, "arbre-plan")
+    assert problems == []
+    context.close()

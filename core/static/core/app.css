@@ -576,7 +576,85 @@ dialog.help form { display: grid; gap: var(--s-4); padding: var(--s-4); }
 .at-link-options { flex-basis: 100%; margin-top: var(--s-1); }
 .at-accumulators { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); margin: 0; padding: 0; list-style: none; color: var(--ink-2); }
 .brief-text { max-width: 80ch; margin-top: var(--s-2); white-space: pre-wrap; overflow-wrap: anywhere; }
-.cov-tree pre { margin-top: var(--s-2); max-height: 32rem; }
+.cov-tree .tree-counts { margin-top: var(--s-1); }
+/* ------------------------------------------------------------------ Arbre de décision : un plan repliable */
+/* Chaque question est un embranchement, chaque feuille un terminus où attendent ses cas. Traits d'un pixel,
+   coudés à angle droit ; le sort d'un chemin porte toujours rôle, icône et libellé. Le texte d'une ligne
+   commence à 1.85rem, qu'elle ait un chevron ou un terminus. */
+.tree-head, .tree-body, .tree-unplaced { max-width: 68rem; }
+.tree-counts { display: grid; gap: var(--s-1); font-size: var(--t-sm); }
+.tree-counts > div { display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); gap: var(--s-2); align-items: baseline; }
+.tree-counts dt { color: var(--ink-3); font-size: var(--t-xs); font-weight: 620; }
+.tree-counts dd { display: flex; flex-wrap: wrap; gap: 0.2rem var(--s-4); }
+.tree-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); }
+.tree-all { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1); margin-left: auto; }
+.tree-all .btn { min-height: 2.1rem; padding: 0.25rem 0.6rem; font-size: var(--t-sm); }
+html:not(.js) [data-tree-tools] { display: none; }
+.tree-keys { display: inline-flex; gap: var(--s-3); margin-left: var(--s-3); color: var(--ink-2); font-size: var(--t-xs); white-space: nowrap; }
+.tree-wrap { overflow-x: auto; scrollbar-width: thin; padding-block: var(--s-1); border-block: 1px solid var(--line); }
+.tree, .tree ul, .tree-list { display: grid; }
+.tree ul { margin-left: 0.7rem; padding-left: 1.1rem; }
+.tn { position: relative; min-width: 0; }
+.tree ul > .tn::before { content: ""; position: absolute; left: -1.1rem; top: 0; bottom: 0; border-left: 1px solid var(--field-line); }
+.tree ul > .tn:last-child::before { bottom: auto; height: 1.08rem; }
+.tree ul > .tn::after { content: ""; position: absolute; left: -1.1rem; top: 1.05rem; width: 1.3rem; border-top: 1px solid var(--field-line); }
+/* Terminus : le trait d'un chemin va jusqu'à un petit carré ; un chemin de premier niveau n'a que le carré. */
+.tree ul > .tn-end::after { width: 2.15rem; }
+.tree .tn-end > .tn-row::before { content: ""; position: absolute; left: 1.05rem; top: calc(1.05rem - 2px); width: 5px; height: 5px; background: var(--field-line); }
+.tree > .tn-end > .tn-row::before { left: calc(0.7rem - 2px); }
+.tn-row { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.15rem var(--s-3); min-width: 15rem; min-height: 2.1rem; padding: 0.32rem 0.4rem 0.32rem 0.3rem; border-radius: var(--radius); line-height: 1.45; }
+.tn-end > .tn-row { padding-left: 1.85rem; }
+.tn-row:has(.tn-key:target) { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-line); }
+summary.tn-row, summary.tree-raw { list-style: none; cursor: pointer; }
+summary.tn-row::-webkit-details-marker, summary.tree-raw::-webkit-details-marker { display: none; }
+summary.tn-row:hover { background: var(--panel); }
+summary.tn-row:focus-visible, .tcase:focus-visible { outline-offset: -2px; }   /* dans un cadre qui défile : l'anneau reste entier */
+.tn-chev { width: 0.8rem; height: 0.8rem; margin-top: 0.32rem; color: var(--ink-2); transition: transform 140ms var(--ease); }
+details[open] > summary .tn-chev { transform: rotate(90deg); }
+summary.tree-raw { display: inline-flex; align-items: center; gap: 0.35rem; }
+summary.tree-raw .tn-chev { margin-top: 0; }
+.tn-main { flex: 1 1 14rem; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem var(--s-2); }
+.tn-answer { padding: 0.05rem 0.45rem; border-radius: var(--radius-sm); background: var(--sunken); color: var(--ink-2); font-size: var(--t-xs); font-weight: 660; font-stretch: 94%; overflow-wrap: anywhere; }
+.tn-key { padding: 0 0.4rem; border: 1px solid var(--field-line); border-radius: var(--radius-sm); background: var(--raised); font-size: var(--t-sm); font-weight: 680; font-stretch: 92%; white-space: nowrap; scroll-margin-top: 6rem; }
+.tn-key:target { border-color: var(--accent); color: var(--accent); }
+.tn-text { min-width: 0; overflow-wrap: anywhere; }
+summary .tn-text { font-weight: 620; }
+.tn-src { color: var(--ink-3); font-size: var(--t-xs); overflow-wrap: anywhere; }
+.tn-side { flex: 0 1 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.1rem var(--s-3); margin-left: auto; padding-top: 0.12rem; }
+/* Une branche ouverte montre ses chemins : elle ne garde que leur nombre. Repliée, elle dit ce qu'elle cache. */
+details[open] > summary .tn-side > :not(.tn-roll) { display: none; }
+.tn-roll { color: var(--ink-3); font-size: var(--t-xs); font-stretch: 94%; white-space: nowrap; }
+.tn-mark { flex: none; display: inline-flex; align-items: center; gap: 0.3rem; margin-left: auto; padding-top: 0.12rem; color: var(--fg); font-size: var(--t-xs); font-weight: 640; font-stretch: 94%; white-space: nowrap; }
+.tn-side .tn-mark { margin-left: 0; padding-top: 0; }
+.tn-mark .ic, .tn-side .ic { width: 0.9rem; height: 0.9rem; }
+.tn-reason { max-width: 72ch; margin: 0 0.4rem 0.3rem 1.85rem; color: var(--ink-2); font-size: var(--t-sm); }
+.tree .tn-cases, .tn-cases { display: grid; margin: 0 0 var(--s-2) 1.85rem; padding: 0; border-bottom: 1px solid var(--line); }
+.tcase { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) auto; column-gap: var(--s-2); align-items: baseline; min-width: 13.5rem; padding: 0.32rem 0.4rem 0.32rem 0; border-top: 1px solid var(--line); }
+.tcase:hover { background: var(--raised); }
+.tcase:hover .case-title { text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: 0.18em; }
+.tcase .case-num, .tcase .case-title, .tcase .vstate { grid-area: auto; padding-top: 0; }
+.tree-list > .tn-end > .tn-row { padding-left: 0.3rem; }
+.tree-list .tn-reason, .tree-list .tn-cases { margin-left: 0.3rem; }
+@media (max-width: 900px) {
+  .tree ul { padding-left: 0.85rem; }
+  .tree ul > .tn::before, .tree ul > .tn::after { left: -0.85rem; }
+  .tree ul > .tn::after { width: 1.05rem; top: 1.38rem; }
+  .tree ul > .tn:last-child::before { height: 1.41rem; }
+  .tree ul > .tn-end::after { width: 1.9rem; }
+  .tree .tn-end > .tn-row::before { top: calc(1.38rem - 2px); }
+  .tn-row, .tcase, summary.tree-raw { min-height: 2.75rem; }
+  .tn-row, .tcase { padding-block: 0.65rem; }
+  /* Le sort d'un chemin et les comptes d'une branche ont une seule place : sous le texte, à son aplomb. */
+  .tn-main { flex-basis: 100%; }
+  .tn-mark, .tn-side { margin-left: 0; justify-content: flex-start; }
+  summary.tn-row { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  summary .tn-side { grid-column: 2; }
+  .tcase { grid-template-columns: 2.1rem minmax(0, 1fr); row-gap: 0.15rem; }
+  .tcase .vstate { grid-column: 2; }
+  .tree-keys { display: none; }
+  .tree-all { margin-left: -0.6rem; }
+  .tree-all .btn { min-height: 2.75rem; }
+}
 .cov-inventory .sub { color: var(--ink-3); font-size: var(--t-xs); overflow-wrap: anywhere; }
 .pick-number input { width: 7.5rem; }
 .at-calc-total { font-size: var(--t-lg); }

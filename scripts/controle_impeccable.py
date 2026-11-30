@@ -58,6 +58,7 @@ REVUES = [
     "Paiement par carte d'une commande",
 ]
 ONGLETS = [
+    ("arbre", "arbre/"),
     ("couverture", "couverture/"),
     ("partage", "partage/"),
     ("historique", "historique/"),

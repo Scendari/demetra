@@ -7,12 +7,12 @@ liste des dimensions déclarées par l'étude.
 
 from __future__ import annotations
 
-import re
 from collections import defaultdict
 from itertools import combinations, product
 
+from .tree import named_keys, path_keys
+
 MAX_MISSING_LISTED = 200
-PATH_KIND = "chemin"  # un point d'inventaire de ce genre est une feuille de l'arbre de décision
 
 
 def _excluded(combo: dict, exclusions: list[dict]) -> str | None:
@@ -279,7 +279,7 @@ def inventory(points: list[dict], cases: list[dict]) -> dict | None:
 def tree_findings(tree: str, points: list[dict]) -> list[dict]:
     """L'arbre de décision et les feuilles déclarées (points de genre « chemin ») doivent se répondre : des
     feuilles sans document, ou une feuille que le document ne nomme pas, signalent un travail perdu."""
-    leaves = [p["key"] for p in points if p.get("kind") == PATH_KIND]
+    leaves = path_keys(points)
     if not leaves:
         return []
     if not (tree or "").strip():
@@ -292,7 +292,7 @@ def tree_findings(tree: str, points: list[dict]) -> list[dict]:
                 "d'arbre de décision (champ « decision_tree ») : l'arbre qui les a produits n'est pas gardé.",
             }
         ]
-    named = set(re.findall(r"[A-Za-z0-9][A-Za-z0-9_.\-]*", tree))
+    named = set(named_keys(tree))
     absent = [key for key in leaves if key not in named]
     if not absent:
         return []

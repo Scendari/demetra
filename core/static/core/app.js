@@ -36,6 +36,62 @@
   }
   syncDock();
 
+  /* ---------------------------------------------------------------- Arbre de décision */
+  // Le plan est fait de <details> : il se lit et se replie sans script. Ici, seulement « tout replier / tout
+  // déplier » et les flèches : ← → replient et déplient l'embranchement, ↑ ↓ passent d'une ligne à l'autre.
+  const tree = $("[data-tree]");
+  if (tree) {
+    // Les branches repliées sont retenues le temps de la session, par étude et par version du document :
+    // on replie ce qu'on a lu, on ouvre un cas, on revient au même plan.
+    const foldKey = "demetra-arbre-" + tree.dataset.tree;
+    const folded = (() => {
+      try {
+        const kept = JSON.parse(sessionStorage.getItem(foldKey) || "null");
+        return new Set(kept && kept.mark === tree.dataset.treeMark ? kept.folded : []);
+      } catch (e) { return new Set(); }
+    })();
+    $$("details[data-n]", tree).forEach((branch) => { if (folded.has(branch.dataset.n)) branch.open = false; });
+    // Un lien vers un chemin (#chemin-F7) l'emporte sur ce qui était replié : ses branches se rouvrent.
+    const aim = () => {
+      const leaf = location.hash.length > 1 && doc.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (!leaf || !tree.contains(leaf)) return;
+      for (let branch = leaf.closest("details"); branch; branch = branch.parentElement.closest("details")) branch.open = true;
+      leaf.scrollIntoView({ block: "center" });
+    };
+    aim();
+    window.addEventListener("hashchange", aim);
+    // L'évènement « toggle » arrive un instant après le geste : on relit aussi le plan en quittant la page,
+    // pour qu'un départ immédiat ne perde pas le dernier repli. Une branche absente (filtre) garde son état.
+    const keepFolds = () => {
+      $$("details[data-n]", tree).forEach((branch) => { if (branch.open) folded.delete(branch.dataset.n); else folded.add(branch.dataset.n); });
+      try { sessionStorage.setItem(foldKey, JSON.stringify({ mark: tree.dataset.treeMark, folded: Array.from(folded) })); } catch (e) { /* stockage indisponible */ }
+    };
+    tree.addEventListener("toggle", keepFolds, true);
+    window.addEventListener("pagehide", keepFolds);
+    doc.addEventListener("click", (event) => {
+      const all = event.target.closest("[data-tree-all]");
+      if (all) $$("details", tree).forEach((branch) => { branch.open = all.dataset.treeAll === "open"; });
+    });
+    const lines = () => $$("summary, a.tcase", tree).filter((line) => line.offsetParent !== null);
+    tree.addEventListener("keydown", (event) => {
+      const line = event.target.closest("summary, a.tcase");
+      if (!line || event.altKey || event.ctrlKey || event.metaKey) return;
+      const branch = line.matches("summary") ? line.parentElement : null;
+      let go = null;
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        const all = lines();
+        go = all[all.indexOf(line) + (event.key === "ArrowDown" ? 1 : -1)];
+      } else if (event.key === "ArrowRight" && branch) {
+        if (!branch.open) branch.open = true; else go = lines()[lines().indexOf(line) + 1];
+      } else if (event.key === "ArrowLeft") {
+        if (branch && branch.open) branch.open = false;
+        else { const above = line.parentElement.parentElement.closest("details"); go = above && $("summary", above); }
+      } else return;
+      event.preventDefault();
+      if (go) go.focus();
+    });
+  }
+
   /* ---------------------------------------------------------------- Thème */
   doc.addEventListener("click", (event) => {
     const fold = event.target.closest("[data-fold-btn]");

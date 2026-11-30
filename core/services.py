@@ -22,6 +22,7 @@ from django.utils.text import slugify
 
 from . import bricks, casemodel, extensions, families, parametric, rulecheck, rules, workshopcheck
 from . import coverage as cov
+from . import tree as dtree
 from .models import (
     ROLE_RANK,
     ApiToken,
@@ -1206,6 +1207,33 @@ def checks_report(study: Study) -> list[dict]:
         + _model_findings(study, rows)
         + _workshop_findings(study, rows)
     )
+
+
+def decision_tree_report(study: Study, user=None, only: str = "") -> dict:
+    """Le plan de l'arbre de décision : ses nœuds, le sort de chaque chemin, les cas qui le citent et, pour
+    un lecteur donné, son avis sur chacun. Le document lui-même n'est jamais modifié."""
+    mine = (
+        dict(Verdict.objects.filter(case__study=study, reviewer=user).values_list("case_id", "decision"))
+        if user is not None
+        else {}
+    )
+    cases = []
+    for case in study.cases.filter(retired_at__isnull=True):
+        covers = case.content.get("covers") or []
+        if not covers:
+            continue
+        decision = mine.get(case.pk, Decision.TO_ANALYZE) if user is not None else ""
+        cases.append(
+            {
+                "key": case.key,
+                "number": case.display_number,
+                "title": case.title,
+                "covers": covers,
+                "decision": decision,
+                "decision_label": Decision(decision).label if decision else "",
+            }
+        )
+    return dtree.outline(study.decision_tree, study.inventory or [], cases, only)
 
 
 def study_state(study: Study) -> dict:

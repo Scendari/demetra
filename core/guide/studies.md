@@ -100,7 +100,7 @@ Une étude n'est complète que si chaque point de décision des sources a son ca
 
 ## Arbre de décision (`decision_tree`)
 
-Avant d'écrire les cas, rangez en arbre tout ce qui décide du comportement dans les sources : chaque nœud une question que posent les sources, chaque branche une réponse, chaque feuille un chemin complet et son issue. Enregistrez le document dans l'étude dès qu'il est écrit : il ne dépend plus de la conversation, une autre session le relit, et le relecteur le voit sur la page de couverture.
+Avant d'écrire les cas, rangez en arbre tout ce qui décide du comportement dans les sources : chaque nœud une question que posent les sources, chaque branche une réponse, chaque feuille un chemin complet et son issue. Enregistrez le document dans l'étude dès qu'il est écrit : il ne dépend plus de la conversation, une autre session le relit, et la personne le relit dans l'onglet **Arbre** de l'étude (`{{origin}}/etudes/{id}/arbre/`), comme un plan qu'elle replie branche par branche.
 
 ```json
 "decision_tree": "La commande est-elle payée ? (commande.py:40)\n  oui → Le stock suffit-il ? (stock.py:12)\n    oui → F1 : expédiée\n    non → F2 : mise en attente\n  non → F3 : refusée"
@@ -108,6 +108,7 @@ Avant d'écrire les cas, rangez en arbre tout ce qui décide du comportement dan
 
 - Un texte de 60 000 caractères au plus, gardé tel quel (au-delà : refus `type`, rien n'est tronqué). Une ligne par nœud, indentée de deux espaces par niveau, avec sa source ; les feuilles numérotées dans l'ordre du parcours (`F1`, `F2`…) avec leur issue.
 - Déclarez ensuite chaque feuille dans `inventory`, dans le même ordre : clé `F1`, `F2`…, `kind` « chemin », libellé = le chemin (« Commande payée › stock suffisant »). Chaque chemin attend alors son cas, et l'ordre des feuilles donne celui des cas (`number`, chapitre `cases`).
+- L'onglet **Arbre** lit le document sans le modifier. Une ligne est un nœud ; le retrait donne la profondeur (un arbre dessiné avec `├──` ou une liste à puces se lisent aussi). Ce qui précède la première flèche (`→` ou `->`) est la réponse ; une parenthèse finale qui porte une référence (un chiffre, un point, `§`) est la source ; une ligne qui nomme la clé d'un chemin de l'inventaire est ce chemin. Écrivez donc `réponse → question (source)` et `réponse → F3 : issue`. Sous chaque chemin, la personne voit son sort (couvert par n cas, ouvert, exclu, à confirmer), les cas qui le citent (`covers`) et son propre avis sur chacun ; elle peut ne garder que les chemins à traiter (ouverts ou à confirmer). Un chemin que l'inventaire ne déclare pas s'affiche « hors inventaire ».
 - `PATCH /api/v1/studies/{id}` avec `decision_tree` remplace le document ; une chaîne vide l'efface. `GET /api/v1/studies/{id}` le rend. La personne peut le corriger dans l'onglet **Règles et définitions**.
 - Le site ne vérifie pas la structure de l'arbre. Il signale seulement (`GET …/checks`, chapitre `coverage`) des chemins déclarés sans document (`decision_tree_missing`) et un chemin que le document ne nomme pas (`tree_leaf_unplaced`) : quand vous ajoutez une feuille, mettez le document à jour.
 

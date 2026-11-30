@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Arbre de décision — {{ study.title }}{% endblock %}
+{% block content %}
+{% include "core/_study_head.html" %}
+<div class="page">
+  {% if not study.decision_tree %}
+  <section class="empty">
+    <h2>Cette étude n'a pas encore d'arbre de décision</h2>
+    <p>L'arbre est le document de l'analyse : chaque question que posent les sources, chaque réponse, et au bout de chaque chemin son issue. Il se relit <strong>avant</strong> les cas, pour vérifier qu'aucun chemin n'a été oublié.</p>
+    <ol class="empty-steps">
+      <li>Cadrez l'étude avec votre IA : l'attendu, le périmètre, les sources.</li>
+      <li>Demandez-lui l'arbre de décision ; elle l'enregistre dans l'étude.</li>
+      <li>Relisez-le ici, branche par branche, puis faites écrire les cas.</li>
+    </ol>
+    <p class="page-actions"><a class="btn" href="{% url 'guide_topic' 'complete' %}">Voir les prompts à copier</a>{% if can_edit %}<a class="btn btn-quiet" href="{% url 'study_setup' study.public_id %}#cadrage">Coller un arbre</a>{% endif %}</p>
+  </section>
+  {% else %}
+  <section class="tree-head" aria-labelledby="tree-title">
+    <h2 id="tree-title">Arbre de décision</h2>
+    <p class="hint">Le document de l'analyse, relu avant les cas : chaque question que posent les sources, et au bout de chaque chemin son issue. Un chemin couvert est cité par au moins un cas : ce n'est pas une vérification. Un chemin ouvert n'est cité par aucun.</p>
+    <dl class="tree-counts">
+      {% include "core/_tree_counts.html" with declared=outline.declared %}
+      {% if can_review and totals.cases %}<div><dt>Vos avis</dt><dd><span class="pair"><span>cas de ces chemins</span> <b>{{ totals.cases }}</b></span><span class="pair"><span>validés</span> <b>{{ totals.accepted }}</b></span><span class="pair"><span>refusés</span> <b>{{ totals.rejected }}</b></span><span class="pair"><span>à analyser</span> <b>{{ totals.to_analyze }}</b></span></dd></div>{% endif %}
+    </dl>
+    {% if not outline.declared %}<p class="notice"><svg class="ic" aria-hidden="true"><use href="#ui-info"/></svg><span>L'inventaire de l'étude ne déclare encore aucun chemin : Demetra ne peut pas dire lesquels ont un cas. Les cas apparaîtront sous chaque chemin une fois l'arbre relu et ses chemins déclarés.</span></p>{% endif %}
+  </section>
+
+  <section class="tree-body" aria-label="Plan de l'arbre">
+    <div class="tree-tools">
+      {% if outline.declared %}<form method="get" aria-label="Chemins affichés">
+        <div class="seg" role="group" aria-label="Chemins affichés">
+          {% for value, label, n, why in filters %}<button type="submit"{% if value %} name="voir" value="{{ value }}"{% endif %}{% if why %} title="{{ why }}"{% endif %} aria-pressed="{% if choice == value %}true{% else %}false{% endif %}"><span class="seg-label">{{ label }}</span> <span>{{ n }}</span></button>{% endfor %}
+        </div>
+      </form>{% endif %}
+      <div class="tree-all" data-tree-tools>
+        <button type="button" class="btn btn-quiet" data-tree-all="close">Tout replier</button>
+        <button type="button" class="btn btn-quiet" data-tree-all="open">Tout déplier</button>
+        <span class="tree-keys"><span><kbd>←</kbd> <kbd>→</kbd> replier, déplier</span><span><kbd>↑</kbd> <kbd>↓</kbd> changer de ligne</span></span>
+      </div>
+    </div>
+    {% if outline.rows %}
+    <div class="tree-wrap">
+      <ul class="tree" data-tree="{{ study.public_id }}" data-tree-mark="{{ outline.nodes }}-{{ study.decision_tree|length }}">
+        {% for row in outline.rows %}<li class="tn{% if not row.branch %} tn-end{% endif %}">
+          {% if row.branch %}<details open data-n="{{ row.index }}"><summary class="tn-row"><svg class="ic tn-chev" aria-hidden="true"><use href="#ui-next"/></svg>{% include "core/_tree_row.html" %}</summary>{% include "core/_tree_leaf.html" %}<ul>
+          {% else %}<div class="tn-row">{% include "core/_tree_row.html" %}</div>{% include "core/_tree_leaf.html" %}</li>{% endif %}
+        {% for close in row.closes %}</ul></details></li>{% endfor %}{% endfor %}
+      </ul>
+    </div>
+    {% elif outline.unplaced %}
+    {% elif choice == "a-traiter" %}<p class="ok-line"><svg class="ic" aria-hidden="true"><use href="#ui-check"/></svg>Chaque chemin est couvert par un cas, ou exclu avec sa raison.</p>
+    {% elif choice %}<p class="ok-line"><svg class="ic" aria-hidden="true"><use href="#ui-check"/></svg>Vous avez rendu un avis sur chaque cas de ces chemins.</p>
+    {% else %}<p class="hint">Le document ne contient aucune ligne.</p>{% endif %}
+  </section>
+
+  {% if outline.unplaced %}
+  <section class="tree-unplaced" aria-labelledby="unplaced-title">
+    <h2 id="unplaced-title">Chemins de l'inventaire absents de l'arbre <span class="count">{{ outline.unplaced|length }}</span></h2>
+    <p class="hint">L'inventaire les déclare, mais le document ne les nomme pas : l'arbre est à mettre à jour.</p>
+    <ul class="tree-list">
+      {% for leaf in outline.unplaced %}<li class="tn tn-end"><div class="tn-row"><span class="tn-main"><span class="tn-key">{{ leaf.key }}</span><span class="tn-text">{{ leaf.label }}</span></span>{% include "core/_tree_mark.html" %}</div>{% include "core/_tree_cases.html" %}</li>{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <section>
+    <details class="json">
+      <summary class="tree-raw"><svg class="ic tn-chev" aria-hidden="true"><use href="#ui-next"/></svg>Texte enregistré</summary>
+      <p class="hint">Le document tel que l'étude le garde. Le plan ci-dessus en est une lecture : en cas de doute, c'est ce texte qui fait foi.{% if can_edit %} <a class="link" href="{% url 'study_setup' study.public_id %}#cadrage">Le modifier</a>{% endif %}</p>
+      <pre tabindex="0" role="region" aria-label="Texte de l'arbre de décision">{{ study.decision_tree }}</pre>
+    </details>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
