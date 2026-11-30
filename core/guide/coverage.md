@@ -65,6 +65,8 @@ Ne tirez pas les dimensions des cas déjà écrits. Une dimension dont chaque va
 - `compare_missing_case` : un `compare_with` qui vise un cas absent ou retiré ;
 - `inventory_open` : des points de l'inventaire qu'aucun cas ne couvre, ni exclus ni à confirmer (avertissement ; le champ `points` les nomme) ;
 - `inventory_to_confirm` : des points de l'inventaire en attente d'une confirmation (information) ;
+- `decision_tree_missing` : l'inventaire déclare des chemins (`kind` « chemin ») mais l'étude n'a pas de document d'arbre de décision (avertissement) ;
+- `tree_leaf_unplaced` : des chemins de l'inventaire que le document d'arbre ne nomme pas (avertissement ; le champ `points` les nomme) ;
 - `model_mismatch` : des cas annoncent un sort des lignes que le jeu de règles de l'étude ne donne pas (avertissement) ;
 - `workshop_mismatch` : des cas, rejoués dans l'atelier de l'étude, ne donnent pas ce qu'ils annoncent (avertissement ; voir le chapitre `cases`) ;
 - `workshop_untranslatable` : des cas que l'atelier de l'étude ne sait pas rejouer, faute des briques, options ou liens qu'ils utilisent (information).

@@ -145,6 +145,7 @@ URLs. `deploiement/` : modèle d'installation sur un serveur (compose, Caddyfile
   `test_dimension_recopie.py` : avertissement d'une dimension qui décrit les cas un par un.
   `test_inventaire.py` : inventaire des points de décision (déclaration, `covers`, couverture, contrôles, pages).
   `test_prompts_etude.py` : chapitre « Étude complète » (cinq prompts à copier, adresse insérée, aucun secret).
+  `test_arbre_decision.py` : document d'arbre de décision (gardé dans l'étude, contrôles, page de couverture).
   `test_seuil_reglage.py` : seuil d'une comparaison lu dans un réglage, dans les trois familles.
   `test_pourquoi_rien.py` : ce qui retient une brique qui attend encore (`waiting`), moteur, API et écran.
   `test_ressources.py` : ressource à places (arbitrage, politique, attente expliquée, exemple du guide) ;

@@ -442,6 +442,14 @@ def normalize_rules(raw, report: Report, path="rules") -> list[dict]:
 
 
 MAX_INVENTORY = 500
+MAX_TREE_CHARS = 60000
+EXAMPLE_TREE = (
+    "La commande est-elle payée ? (commande.py:40)\n"
+    "  oui → Le stock suffit-il ? (stock.py:12)\n"
+    "    oui → F1 : expédiée\n"
+    "    non → F2 : mise en attente\n"
+    "  non → F3 : refusée"
+)
 INVENTORY_STATES = ("open", "excluded", "to_confirm")
 EXAMPLE_POINT = {
     "key": "P1",
@@ -509,6 +517,22 @@ def normalize_inventory(raw, report: Report, path="inventory") -> list[dict]:
     seen: set[str] = set()
     points = (_inventory_point(item, seen, report, f"{path}[{i}]") for i, item in enumerate(raw))
     return [point for point in points if point]
+
+
+def normalize_decision_tree(raw, report: Report, path="decision_tree") -> str:
+    """Le document d'arbre de décision : un texte indenté, gardé tel quel (fins de ligne unifiées)."""
+    if raw is None:
+        return ""
+    if not isinstance(raw, str) or len(raw) > MAX_TREE_CHARS:
+        report.error(
+            path,
+            "type",
+            f"L'arbre de décision est un texte de {MAX_TREE_CHARS} caractères au plus ; rien n'est tronqué.",
+            example=EXAMPLE_TREE,
+        )
+        return ""
+    lines = [line.rstrip() for line in raw.replace("\r\n", "\n").replace("\r", "\n").split("\n")]
+    return "\n".join(lines).strip("\n")
 
 
 def default_status(statuses: list[dict]) -> str | None:

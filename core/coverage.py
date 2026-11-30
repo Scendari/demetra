@@ -7,10 +7,12 @@ liste des dimensions déclarées par l'étude.
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from itertools import combinations, product
 
 MAX_MISSING_LISTED = 200
+PATH_KIND = "chemin"  # un point d'inventaire de ce genre est une feuille de l'arbre de décision
 
 
 def _excluded(combo: dict, exclusions: list[dict]) -> str | None:
@@ -272,6 +274,37 @@ def inventory(points: list[dict], cases: list[dict]) -> dict | None:
         "que ce que vaut le relevé des sources."
     )
     return out
+
+
+def tree_findings(tree: str, points: list[dict]) -> list[dict]:
+    """L'arbre de décision et les feuilles déclarées (points de genre « chemin ») doivent se répondre : des
+    feuilles sans document, ou une feuille que le document ne nomme pas, signalent un travail perdu."""
+    leaves = [p["key"] for p in points if p.get("kind") == PATH_KIND]
+    if not leaves:
+        return []
+    if not (tree or "").strip():
+        return [
+            {
+                "code": "decision_tree_missing",
+                "severity": "warning",
+                "points": leaves,
+                "message": f"L'inventaire déclare {len(leaves)} chemin(s) mais l'étude n'a pas de document "
+                "d'arbre de décision (champ « decision_tree ») : l'arbre qui les a produits n'est pas gardé.",
+            }
+        ]
+    named = set(re.findall(r"[A-Za-z0-9][A-Za-z0-9_.\-]*", tree))
+    absent = [key for key in leaves if key not in named]
+    if not absent:
+        return []
+    return [
+        {
+            "code": "tree_leaf_unplaced",
+            "severity": "warning",
+            "points": absent,
+            "message": f"{len(absent)} chemin(s) de l'inventaire ne sont pas nommés dans l'arbre de "
+            "décision : " + ", ".join(absent[:20]) + ". Mettez le document à jour.",
+        }
+    ]
 
 
 def inventory_findings(points: list[dict], cases: list[dict]) -> list[dict]:

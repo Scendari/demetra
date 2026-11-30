@@ -38,6 +38,7 @@ Une étude porte les définitions que tous ses cas partagent. Déclarez-les **av
 - `exclusions` : combinaisons de valeurs déclarées impossibles, avec leur raison ; elles ne sont pas comptées comme manquantes.
 - `attributes` : les **options portées par les entités** (leurs `attrs`), déclarées une fois pour l'étude. Voir ci-dessous.
 - `inventory` : l'**inventaire des points de décision** relevés dans les sources, avant d'écrire les cas. Voir ci-dessous.
+- `decision_tree` : le **document d'arbre de décision** de l'analyse, en texte indenté, gardé dans l'étude. Voir ci-dessous.
 
 ## Nommer et définir les options des entités (`attributes`)
 
@@ -73,11 +74,24 @@ Une étude n'est complète que si chaque point de décision des sources a son ca
 ```
 
 - `key` (format d'une clé de règle), `label` (200 caractères au plus) et `source.ref` (300 au plus : fichier et ligne, paragraphe, page) sont obligatoires : un point sans source ne se vérifie pas. `source.excerpt` (500 au plus) cite le passage ; `kind` (40 au plus) est une étiquette libre. 500 points au plus.
-- Quand les décisions s'enchaînent, rangez-les en **arbre de décision** avant d'écrire les cas, et déclarez aussi ses feuilles, dans l'ordre du parcours : clé `F1`, `F2`…, `kind` « chemin », libellé = le chemin (« Commande payée › stock suffisant › livraison express »). Chaque chemin attend alors son cas, et l'ordre des feuilles donne celui des cas (chapitre `complete`).
+- Un point de `kind` « chemin » est une **feuille de l'arbre de décision** (ci-dessous) ; toute autre valeur de `kind` reste libre.
 - `state` : `open` (par défaut), `excluded` ou `to_confirm` ; ces deux derniers exigent `reason`. Ne déclarez jamais « couvert » : le site le calcule. Un point est **couvert** dès qu'un cas actif le cite dans son champ `covers` (chapitre `cases`).
 - `PATCH /api/v1/studies/{id}` avec `inventory` remplace la liste. Un point cité par un cas actif ne peut pas être retiré (`inventory_point_in_use`).
 - Lecture : `GET …/coverage` porte `inventory` (compteurs et liste des points ouverts et à confirmer), `GET …/checks` signale `inventory_open` et `inventory_to_confirm` (chapitre `coverage`).
 - « Couvert » veut dire « un cas le cite », pas « vérifié ». L'inventaire ne vaut que ce que vaut le relevé : dites à l'utilisateur ce que vous n'avez pas lu.
+
+## Arbre de décision (`decision_tree`)
+
+Quand les décisions s'enchaînent, rangez les points de l'inventaire en arbre **avant** d'écrire les cas : chaque nœud une question que posent les sources, chaque branche une réponse, chaque feuille un chemin complet et son issue. Enregistrez le document dans l'étude dès qu'il est écrit : il ne dépend plus de la conversation, une autre session le relit, et le relecteur le voit sur la page de couverture.
+
+```json
+"decision_tree": "La commande est-elle payée ? (commande.py:40)\n  oui → Le stock suffit-il ? (stock.py:12)\n    oui → F1 : expédiée\n    non → F2 : mise en attente\n  non → F3 : refusée"
+```
+
+- Un texte de 60 000 caractères au plus, gardé tel quel (au-delà : refus `type`, rien n'est tronqué). Une ligne par nœud, indentée de deux espaces par niveau, avec sa source ; les feuilles numérotées dans l'ordre du parcours (`F1`, `F2`…) avec leur issue.
+- Déclarez aussi chaque feuille dans `inventory`, dans le même ordre : clé `F1`, `F2`…, `kind` « chemin », libellé = le chemin (« Commande payée › stock suffisant »). Chaque chemin attend alors son cas, et l'ordre des feuilles donne celui des cas (`number`, chapitre `cases`).
+- `PATCH /api/v1/studies/{id}` avec `decision_tree` remplace le document ; une chaîne vide l'efface. `GET /api/v1/studies/{id}` le rend.
+- Le site ne vérifie pas la structure de l'arbre. Il signale seulement (`GET …/checks`, chapitre `coverage`) des chemins déclarés sans document (`decision_tree_missing`) et un chemin que le document ne nomme pas (`tree_leaf_unplaced`) : quand vous ajoutez une feuille, mettez le document à jour.
 
 ## Pour les règles chiffrées, les jeux de règles et les cycles de vie
 

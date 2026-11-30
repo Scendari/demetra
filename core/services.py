@@ -284,6 +284,8 @@ def _study_definitions(data: dict, report: casemodel.Report, current: Study | No
         out["attributes"] = casemodel.normalize_attributes(data["attributes"], report)
     if "inventory" in data:
         out["inventory"] = casemodel.normalize_inventory(data["inventory"], report)
+    if "decision_tree" in data:
+        out["decision_tree"] = casemodel.normalize_decision_tree(data["decision_tree"], report)
     if "workshop" in data:
         out["workshop"] = families.normalize(data["workshop"], status_keys, report)
     elif "statuses" in data and current and current.workshop:
@@ -1198,6 +1200,7 @@ def checks_report(study: Study) -> list[dict]:
         cov.study_checks(study.statuses, study.rules, rows)
         + cov.dimension_echoes(study.dimensions, rows)
         + cov.inventory_findings(study.inventory or [], rows)
+        + cov.tree_findings(study.decision_tree, study.inventory or [])
         + _model_findings(study, rows)
         + _workshop_findings(study, rows)
     )

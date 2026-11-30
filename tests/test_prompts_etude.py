@@ -48,6 +48,10 @@ def test_l_arbre_de_decision_precede_les_cas():
     arbre, construction = _prompts(guide.markdown("complete", "https://x"))[1:3]
     assert "N'écris aucun cas à ce stade" in arbre and "attends son accord" in arbre
     assert "kind « chemin »" in arbre and "PATCH" in arbre, "les feuilles sont déclarées, donc comptées"
+    assert "Enregistre-le aussitôt" in arbre and "decision_tree" in arbre, (
+        "l'arbre ne reste pas en conversation"
+    )
+    assert "decision_tree" in construction
     assert "un cas au moins par feuille" in construction and "dans l'ordre des feuilles" in construction
     assert "demande l'arbre de décision" in construction, "pas de cas sans arbre"
     assert "number" in construction and "family" in construction

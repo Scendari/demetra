@@ -67,6 +67,10 @@ class Study(models.Model):
         help_text="Inventaire des points de décision relevés dans les sources, chacun couvert par des cas, "
         "exclu ou à confirmer.",
     )
+    decision_tree = models.TextField(
+        blank=True,
+        help_text="Arbre de décision de l'analyse, en texte indenté : le document relu avant les cas.",
+    )
     representation = models.ForeignKey(
         "Representation", null=True, blank=True, on_delete=models.SET_NULL, related_name="default_for"
     )

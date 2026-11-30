@@ -154,6 +154,11 @@ class StudyIn(Schema):
         description="Inventaire des points de décision relevés dans les sources : [{key, label, "
         "source: {ref, excerpt?}, kind?, state: open|excluded|to_confirm, reason?}] — chapitre « studies ».",
     )
+    decision_tree: str | None = Field(
+        None,
+        description="Arbre de décision de l'analyse, en texte indenté (60 000 caractères au plus) : le "
+        "document relu par la personne avant d'écrire les cas — chapitres « studies » et « complete ».",
+    )
 
 
 class StudyPatch(Schema):
@@ -169,6 +174,7 @@ class StudyPatch(Schema):
     attributes: list[dict] | None = None
     workshop: dict | None = None
     inventory: list[dict] | None = None
+    decision_tree: str | None = None
 
 
 class CasesIn(Schema):
@@ -303,6 +309,7 @@ def study_out(study: Study, role: str | None = None, full: bool = True) -> dict:
             attributes=study.attributes or [],
             workshop=study.workshop or None,
             inventory=study.inventory or [],
+            decision_tree=study.decision_tree,
             representation={"id": study.representation.public_id, "name": study.representation.name}
             if study.representation
             else None,
