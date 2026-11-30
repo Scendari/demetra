@@ -82,14 +82,14 @@ Une étude n'est complète que si chaque point de décision des sources a son ca
 
 ## Arbre de décision (`decision_tree`)
 
-Quand les décisions s'enchaînent, rangez les points de l'inventaire en arbre **avant** d'écrire les cas : chaque nœud une question que posent les sources, chaque branche une réponse, chaque feuille un chemin complet et son issue. Enregistrez le document dans l'étude dès qu'il est écrit : il ne dépend plus de la conversation, une autre session le relit, et le relecteur le voit sur la page de couverture.
+Avant d'écrire les cas, rangez en arbre tout ce qui décide du comportement dans les sources : chaque nœud une question que posent les sources, chaque branche une réponse, chaque feuille un chemin complet et son issue. Enregistrez le document dans l'étude dès qu'il est écrit : il ne dépend plus de la conversation, une autre session le relit, et le relecteur le voit sur la page de couverture.
 
 ```json
 "decision_tree": "La commande est-elle payée ? (commande.py:40)\n  oui → Le stock suffit-il ? (stock.py:12)\n    oui → F1 : expédiée\n    non → F2 : mise en attente\n  non → F3 : refusée"
 ```
 
 - Un texte de 60 000 caractères au plus, gardé tel quel (au-delà : refus `type`, rien n'est tronqué). Une ligne par nœud, indentée de deux espaces par niveau, avec sa source ; les feuilles numérotées dans l'ordre du parcours (`F1`, `F2`…) avec leur issue.
-- Déclarez aussi chaque feuille dans `inventory`, dans le même ordre : clé `F1`, `F2`…, `kind` « chemin », libellé = le chemin (« Commande payée › stock suffisant »). Chaque chemin attend alors son cas, et l'ordre des feuilles donne celui des cas (`number`, chapitre `cases`).
+- Déclarez ensuite chaque feuille dans `inventory`, dans le même ordre : clé `F1`, `F2`…, `kind` « chemin », libellé = le chemin (« Commande payée › stock suffisant »). Chaque chemin attend alors son cas, et l'ordre des feuilles donne celui des cas (`number`, chapitre `cases`).
 - `PATCH /api/v1/studies/{id}` avec `decision_tree` remplace le document ; une chaîne vide l'efface. `GET /api/v1/studies/{id}` le rend.
 - Le site ne vérifie pas la structure de l'arbre. Il signale seulement (`GET …/checks`, chapitre `coverage`) des chemins déclarés sans document (`decision_tree_missing`) et un chemin que le document ne nomme pas (`tree_leaf_unplaced`) : quand vous ajoutez une feuille, mettez le document à jour.
 
