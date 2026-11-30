@@ -170,7 +170,7 @@ LOGGING = {
 }
 
 # Demetra
-DEMETRA_GUIDE_VERSION = "2026-11-28.1"
+DEMETRA_GUIDE_VERSION = "2026-11-30.1"
 DEMETRA_TOKEN_PREFIX = "dmt"
 DEMETRA_SSE_MAX_SECONDS = int(os.environ.get("DEMETRA_SSE_MAX_SECONDS", "55"))
 # Une étude mise à la corbeille est effacée pour de bon après ce délai (jours), sauf restauration.

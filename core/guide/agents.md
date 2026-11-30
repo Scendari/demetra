@@ -115,8 +115,8 @@ N'autorisez un lien que si vous venez de le demander à votre IA. Demetra ne vou
 e-mail ou par message.
 
 Pour qu'elle relève **tous** les cas d'un code ou d'un processus existant, et pas une sélection, donnez-lui
-les prompts du chapitre « Étude complète » ({{origin}}/guide/complete/) : inventaire, construction, reprise,
-contre-vérification.
+les prompts du chapitre « Étude complète » ({{origin}}/guide/complete/) : inventaire, arbre de décision,
+construction, reprise, contre-vérification.
 
 ## Selon l'outil
 

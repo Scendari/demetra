@@ -42,9 +42,9 @@ Version {{version}}.
 | `key` | oui | Identifiant **stable**, en minuscules : lettres, chiffres, `_ . -`. Ne le changez jamais pour un même cas. |
 | `title` | oui | Titre court. |
 | `steps` | oui (≥ 1) | Le déroulé. Chaque étape a un `title` et des `changes`. |
-| `number` | non | Numéro d'ordre (entier) ; attribué par le site s'il est absent. |
+| `number` | non | Numéro d'ordre (entier) ; attribué par le site s'il est absent. Les cas se lisent dans cet ordre : suivez celui de l'arbre de décision (chapitre `complete`), pas celui de la lecture des sources. |
 | `label` | non | Libellé affiché à la place du numéro, 12 caractères au plus (par exemple « 16-A »). |
-| `family` | non | Regroupement dans la liste (« Général » par défaut). |
+| `family` | non | Regroupement dans la liste (« Général » par défaut). Avec un arbre de décision : sa branche de premier niveau. |
 | `kind` | non | `workflow`, `decision`, `temporal`. |
 | `rules` | non | Clés des règles de l'étude que ce cas illustre. |
 | `dimensions` | non | Valeur du cas pour chaque dimension déclarée. Sans elles, le cas ne compte pas dans la couverture. |

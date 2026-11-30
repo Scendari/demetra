@@ -73,6 +73,7 @@ Une étude n'est complète que si chaque point de décision des sources a son ca
 ```
 
 - `key` (format d'une clé de règle), `label` (200 caractères au plus) et `source.ref` (300 au plus : fichier et ligne, paragraphe, page) sont obligatoires : un point sans source ne se vérifie pas. `source.excerpt` (500 au plus) cite le passage ; `kind` (40 au plus) est une étiquette libre. 500 points au plus.
+- Quand les décisions s'enchaînent, rangez-les en **arbre de décision** avant d'écrire les cas, et déclarez aussi ses feuilles, dans l'ordre du parcours : clé `F1`, `F2`…, `kind` « chemin », libellé = le chemin (« Commande payée › stock suffisant › livraison express »). Chaque chemin attend alors son cas, et l'ordre des feuilles donne celui des cas (chapitre `complete`).
 - `state` : `open` (par défaut), `excluded` ou `to_confirm` ; ces deux derniers exigent `reason`. Ne déclarez jamais « couvert » : le site le calcule. Un point est **couvert** dès qu'un cas actif le cite dans son champ `covers` (chapitre `cases`).
 - `PATCH /api/v1/studies/{id}` avec `inventory` remplace la liste. Un point cité par un cas actif ne peut pas être retiré (`inventory_point_in_use`).
 - Lecture : `GET …/coverage` porte `inventory` (compteurs et liste des points ouverts et à confirmer), `GET …/checks` signale `inventory_open` et `inventory_to_confirm` (chapitre `coverage`).
